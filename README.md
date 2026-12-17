@@ -241,4 +241,19 @@ CRUD operations, SQLite database connection, input validation, and error handlin
 \- 404 – Contact not found
 
 \- 500 – Internal server error
+## Task 4: User Authentication & Session Management
 
+- User Registration using bcrypt password hashing.
+- User Login with password verification.
+- User Logout with session destruction.
+- Express Session Management.
+- Input validation and error handling.
+
+### Authentication API Endpoints
+
+POST /api/register
+POST /api/login
+POST /api/logout
+
+### Testing
+Registration, Login, Logout and Session tests completed successfully.

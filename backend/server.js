@@ -1,5 +1,6 @@
 
 const express = require("express");
+const bcrypt = require("bcrypt");
 const session = require("express-session");
 const dotenv = require("dotenv");
 const path = require("path");
@@ -27,6 +28,115 @@ app.use(session({
 // Home route
 app.get("/", (req, res) => {
     res.send("My Portfolio Backend is Running Successfully!");
+});
+// User Registration
+app.post("/api/register", async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required."
+            });
+        }
+
+        if (!validEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid email address."
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters."
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const result = db.prepare(
+            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)"
+        ).run(name.trim(), email.trim(), hashedPassword);
+
+        res.status(201).json({
+            success: true,
+            message: "Registration successful!",
+            userId: result.lastInsertRowid
+        });
+    } catch (error) {
+        if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered."
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Registration failed."
+        });
+    }
+});
+// User Login
+app.post("/api/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required."
+            });
+        }
+
+        const user = db.prepare(
+            "SELECT * FROM users WHERE email = ?"
+        ).get(email.trim());
+
+        if (!user || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password."
+            });
+        }
+
+        req.session.userId = user.id;
+
+        res.json({
+            success: true,
+            message: "Login successful!",
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Login failed."
+        });
+    }
+});
+// User Logout
+app.post("/api/logout", (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                success: false,
+                message: "Logout failed."
+            });
+        }
+
+        res.clearCookie("connect.sid");
+        res.json({
+            success: true,
+            message: "Logout successful!"
+        });
+    });
 });
 
 // Session test
