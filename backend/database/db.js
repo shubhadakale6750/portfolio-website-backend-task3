@@ -3,7 +3,7 @@ const Database = require("better-sqlite3");
 const path = require("path");
 
 // Create or connect to database
-const dbPath = path.join(__dirname, "portfolio.db");
+const dbPath = process.env.DB_PATH || path.join(__dirname, "portfolio.db");
 const db = new Database(dbPath);
 
 // Create users table (Task 4)
