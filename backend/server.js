@@ -1,14 +1,17 @@
 
 const express = require("express");
+const cors = require("cors");
 const bcrypt = require("bcrypt");
 const session = require("express-session");
 const dotenv = require("dotenv");
 const path = require("path");
 const db = require("./database/db");
+const crypto = require("crypto");
 
 dotenv.config({ path: path.join(__dirname, ".env") });
 
 const app = express();
+app.use(cors());
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
@@ -29,6 +32,128 @@ app.use(session({
 app.get("/", (req, res) => {
     res.send("My Portfolio Backend is Running Successfully!");
 });
+// Password Reset Request
+app.post("/api/forgot-password", (req, res) => {
+    const { email } = req.body;
+
+    if (!email || !validEmail(email)) {
+        return res.status(400).json({
+            success: false,
+            message: "Valid email is required."
+        });
+    }
+
+    const user = db.prepare(
+        "SELECT id FROM users WHERE email = ?"
+    ).get(email.trim());
+
+    if (!user) {
+        return res.json({
+            success: true,
+            message: "If the account exists, reset instructions will be sent."
+        });
+    }
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const expires = Date.now() + 15 * 60 * 1000;
+
+    db.prepare(`
+        CREATE TABLE IF NOT EXISTS password_resets (
+            user_id INTEGER PRIMARY KEY,
+            token TEXT NOT NULL,
+            expires INTEGER NOT NULL
+        )
+    `).run();
+
+    db.prepare(`
+        INSERT OR REPLACE INTO password_resets (user_id, token, expires)
+        VALUES (?, ?, ?)
+    `).run(user.id, token, expires);
+
+    console.log("Password reset token:", token);
+
+    res.json({
+        success: true,
+        message: "Password reset token generated. Check server logs."
+    });
+});
+// Reset Password
+app.post("/api/reset-password", async (req, res) => {
+    try {
+        const { email, token, newPassword } = req.body;
+
+        if (!email || !token || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Email, token and new password are required."
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 6 characters."
+            });
+        }
+
+        const user = db.prepare(
+            "SELECT id FROM users WHERE email = ?"
+        ).get(email.trim());
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired reset token."
+            });
+        }
+
+        const reset = db.prepare(`
+            SELECT * FROM password_resets
+            WHERE user_id = ? AND token = ? AND expires > ?
+        `).get(user.id, token, Date.now());
+
+        if (!reset) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired reset token."
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        db.prepare(
+            "UPDATE users SET password = ? WHERE id = ?"
+        ).run(hashedPassword, user.id);
+
+        db.prepare(
+            "DELETE FROM password_resets WHERE user_id = ?"
+        ).run(user.id);
+
+        res.json({
+            success: true,
+            message: "Password reset successful!"
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Password reset failed."
+        });
+    }
+});
+
+// Authentication Middleware
+function requireLogin(req, res, next) {
+    if (!req.session.userId) {
+        return res.status(401).json({
+            success: false,
+            message: "Please login first."
+        });
+    }
+    next();
+}
+
 // User Registration
 app.post("/api/register", async (req, res) => {
     try {
@@ -66,8 +191,10 @@ app.post("/api/register", async (req, res) => {
             message: "Registration successful!",
             userId: result.lastInsertRowid
         });
+
     } catch (error) {
-         console.error(error);
+        console.error(error);
+
         if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
             return res.status(409).json({
                 success: false,
@@ -81,6 +208,7 @@ app.post("/api/register", async (req, res) => {
         });
     }
 });
+
 // User Login
 app.post("/api/login", async (req, res) => {
     try {
@@ -115,13 +243,37 @@ app.post("/api/login", async (req, res) => {
                 email: user.email
             }
         });
+
     } catch (error) {
+        console.error(error);
         res.status(500).json({
             success: false,
             message: "Login failed."
         });
     }
 });
+
+// Protected Profile Route
+app.get("/api/profile", requireLogin, (req, res) => {
+    const user = db.prepare(
+        "SELECT id, name, email FROM users WHERE id = ?"
+    ).get(req.session.userId);
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found."
+        });
+    }
+
+    res.json({
+        success: true,
+        message: "Protected profile accessed successfully!",
+        user: user
+    });
+});
+
+
 // User Logout
 app.post("/api/logout", (req, res) => {
     req.session.destroy((error) => {

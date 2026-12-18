@@ -257,3 +257,63 @@ POST /api/logout
 
 ### Testing
 Registration, Login, Logout and Session tests completed successfully.
+## Task 4: User Authentication & Session Management
+
+### Authentication Features
+
+- User Registration with input validation.
+- Password hashing using bcrypt.
+- User Login with password verification.
+- User Logout with session destruction.
+- Session management using Express Session.
+- Protected Profile Route.
+- Password Reset functionality.
+- Error handling for invalid requests.
+- SQLite database integration.
+
+### Authentication API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/register | Register a new user |
+| POST | /api/login | Login user |
+| POST | /api/logout | Logout user |
+| POST | /api/forgot-password | Request password reset |
+| POST | /api/reset-password | Reset user password |
+| GET | /api/profile | Access protected user profile |
+
+### Security Measures
+
+- Passwords are hashed using bcrypt before storing them in the database.
+- Passwords are never returned in API responses.
+- Express Session manages user login sessions.
+- HTTP-only session cookies are configured.
+- Protected routes require an authenticated session.
+- Input validation is implemented.
+- Sensitive configuration is stored in environment variables.
+
+### Authentication Testing
+
+The following authentication features were tested successfully using Postman:
+
+- User Registration
+- User Login
+- User Logout
+- Password Reset
+- Session Management
+- Protected Profile Access
+- Unauthorized access after Logout
+
+### Project Status
+
+Task 3: REST API & Backend Development – Completed.
+
+Task 4: User Authentication & Session Management – Local implementation and testing completed. Deployment and final documentation verification pending.
+
+### Environment Configuration
+
+Create a `.env` file inside the backend folder and configure:
+
+SESSION_SECRET=your_secure_random_secret
+
+Never upload the `.env` file or expose your actual session secret publicly.
