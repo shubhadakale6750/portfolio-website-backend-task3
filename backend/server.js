@@ -29,8 +29,22 @@ app.use(session({
 }));
 
 // Home route
+// API Home Route
 app.get("/", (req, res) => {
-    res.send("My Portfolio Backend is Running Successfully!");
+    res.status(200).json({
+        success: true,
+        project: "Portfolio REST API",
+        message: "Portfolio Contact Management API is running successfully!",
+        technologies: ["Node.js", "Express.js", "SQLite"],
+        endpoints: [
+            "POST /api/contacts - Create Contact",
+            "GET /api/contacts - Get All Contacts",
+            "GET /api/contacts/:id - Get Contact by ID",
+            "PUT /api/contacts/:id - Update Contact",
+            "DELETE /api/contacts/:id - Delete Contact"
+        ],
+        documentation: "See README.md in the GitHub repository."
+    });
 });
 // Password Reset Request
 app.post("/api/forgot-password", (req, res) => {
