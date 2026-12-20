@@ -173,3 +173,8 @@ The API responses and database operations were verified successfully.
 - Backend deployed on Render.
 - Live API testing completed.
 
+## API Documentation
+
+For detailed API documentation, including endpoints,
+request examples, response formats, and error handling,
+see [API_DOCUMENTATION.md](./API_DOCUMENTATION.md).
